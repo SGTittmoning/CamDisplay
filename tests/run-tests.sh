@@ -46,6 +46,7 @@ EOF
 cat > "$STUBS/apt-get" <<'EOF'
 #!/bin/bash
 echo "apt-get $*" >> "$STUB_LOG"
+[ "$1" = update ] && exit "${FAIL_APT_UPDATE:-${FAIL_APT:-0}}"
 exit "${FAIL_APT:-0}"
 EOF
 cat > "$STUBS/systemd-run" <<'EOF'
@@ -260,6 +261,10 @@ check "update apply, apt scheitert (Boot-RO war inaktiv): nur Overlay wiederherg
   "$([ "$M_RC" -ne 0 ] && echo nonzero || echo zero)/$A_ENABLED/$A_STATE/$A_MSG"
 apply_case 0
 check "update apply erfolgreich: Schutz genau einmal wieder ein, keine Fehlermeldung" "0/enable_bootro,enable_overlayfs/weg/nein" "$M_RC/$A_ENABLED/$A_STATE/$A_MSG"
+FAIL_APT_UPDATE=100 apply_case 0
+check "update apply, Paketquelle nicht lesbar: Upgrade laeuft, Schutz wieder ein, Exit 3 mit Warnung" "3/ja/enable_bootro,enable_overlayfs/weg/nein/ja" \
+  "$M_RC/$(grep -q 'apt-get full-upgrade' "$STUB_LOG" && echo ja || echo nein)/$A_ENABLED/$A_STATE/$A_MSG/$(grep -q 'nicht alle Paketquellen' "$WORK/out.txt" && echo ja || echo nein)"
+check "update apply: apt-get update meldet unlesbare Quellen als Fehler" "ja" "$(grep -q -- 'apt-get update --error-on=any' "$STUB_LOG" && echo ja || echo nein)"
 new_env; OVERLAY=1 BOOTRO=0 maint update apply
 check "update apply ohne laufenden Zyklus: Ablehnung OHNE Wiederherstellungs-Aktion" "nonzero/-/nein" \
   "$([ "$M_RC" -ne 0 ] && echo nonzero || echo zero)/$(grep -o 'raspi-config enable_[a-z]*' "$STUB_LOG" | paste -sd, | sed 's/^$/-/')/$(grep -q 'abgebrochen' "$WORK/out.txt" && echo ja || echo nein)"

@@ -24,6 +24,11 @@
         msg: "/root/bin/camdisplay-update.sh fehlt - zuerst install.yml (tasks/maintenance_scripts.yml) ausfuehren"
       when: not camdisplay_update_script.stat.exists
 
+    - name: War die Boot-Partition vorher read-only?
+      command: raspi-config nonint get_bootro_now
+      register: camdisplay_bootro_before
+      changed_when: false
+
     - name: "Phase 1: Update-Zyklus starten (begin)"
       command: /root/bin/camdisplay-update.sh begin
       changed_when: true
@@ -38,10 +43,14 @@
         msg: "Reboot fuer camdisplay-update.sh Phase 1 (OverlayFS deaktivieren)"
       when: "'awaiting-reboot-1' in camdisplay_status_after_begin.stdout"
 
+    # Exit 3: Updates eingespielt, aber nicht alle Paketquellen waren lesbar
+    # (siehe camdisplay-update.sh). Der Ablauf geht bis zum Reboot weiter und
+    # schlaegt am Ende fehl.
     - name: "Phase 2: Updates einspielen (apply)"
       command: /root/bin/camdisplay-update.sh apply
       register: camdisplay_apply_result
       changed_when: true
+      failed_when: camdisplay_apply_result.rc not in [0, 3]
 
     - name: Ergebnis von apply anzeigen
       debug:
@@ -61,3 +70,36 @@
       debug:
         msg: "WARNUNG: camdisplay.service ist nach dem Update nicht aktiv (Status: {{ camdisplay_service_status.stdout }})"
       when: camdisplay_service_status.stdout != 'active'
+
+    # get_overlay_now liest nur die Kernel-Kommandozeile. Ob das Root-
+    # Dateisystem wirklich ein Overlay ist, zeigt erst der Mount-Typ (fehlt der
+    # overlayroot-Hook im initramfs, bleibt es unbemerkt beschreibbar).
+    - name: Endzustand ermitteln (Mount-Typ des Root-Dateisystems)
+      command: findmnt -n -o FSTYPE /
+      register: camdisplay_root_fstype
+      changed_when: false
+
+    - name: Endzustand ermitteln (Boot-Partition)
+      command: raspi-config nonint get_bootro_now
+      register: camdisplay_bootro_after
+      changed_when: false
+
+    - name: Schreibschutz muss nach dem Update wieder wirken
+      assert:
+        that:
+          - camdisplay_root_fstype.stdout | trim == 'overlay'
+          - camdisplay_bootro_before.stdout | trim != '0' or camdisplay_bootro_after.stdout | trim == '0'
+        fail_msg: >-
+          Der Schreibschutz wirkt nach dem Update nicht wie erwartet:
+          Root-Dateisystem={{ camdisplay_root_fstype.stdout | trim }} (erwartet: overlay),
+          Boot-RO={{ camdisplay_bootro_after.stdout | trim }} (0=aktiv, vorher {{ camdisplay_bootro_before.stdout | trim }}).
+          Ein harter Stromausfall kann das Dateisystem beschaedigen. Zustand am Geraet mit
+          'sudo /root/bin/camdisplay-update.sh status' pruefen.
+
+    - name: Fehler, falls nicht alle Paketquellen gelesen werden konnten
+      fail:
+        msg: >-
+          apt-get update konnte nicht alle Paketquellen lesen, die Updates sind evtl.
+          unvollstaendig (Ausgabe von apply oben). Ursache beheben (z.B. Uhrzeit, Netz)
+          und maintain.yml erneut ausfuehren.
+      when: camdisplay_apply_result.rc == 3

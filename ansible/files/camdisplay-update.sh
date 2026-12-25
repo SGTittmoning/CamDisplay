@@ -69,6 +69,7 @@ clear_state() {
 
 print_status() {
   echo "OverlayFS aktiv (live):      $([ "$(overlay_now)" -eq 0 ] && echo ja || echo nein)"
+  echo "Root-Dateisystem (Mount-Typ): $(findmnt -n -o FSTYPE / 2>/dev/null || echo unbekannt)   (wirksam geschuetzt nur bei: overlay)"
   echo "Boot-Partition read-only:    $([ "$(bootro_now)" -eq 0 ] && echo ja || echo nein)"
   if [ -f "$STATE_FILE" ]; then
     echo "Update-Zyklus-Status:         $(cat "$STATE_FILE")"
@@ -166,7 +167,11 @@ cmd_apply() {
 
   echo ""
   echo "=== apt update / full-upgrade ==="
-  apt-get update
+  # Ohne --error-on=any meldet apt-get unlesbare Paketquellen nur als Warnung
+  # und endet mit 0. Die uebrigen Quellen werden trotzdem genutzt; der Lauf geht
+  # bis zum wiederhergestellten Schreibschutz weiter und endet dann mit Exit 3.
+  local update_incomplete=0
+  apt-get update --error-on=any || update_incomplete=1
   DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y
 
   echo ""
@@ -192,6 +197,11 @@ cmd_apply() {
   echo "Fertig. Bitte jetzt final rebooten, damit OverlayFS/Boot-RO wieder"
   echo "aktiv werden:"
   echo "  sudo reboot"
+  if [ "$update_incomplete" -eq 1 ]; then
+    echo "" >&2
+    echo "WARNUNG: apt-get update konnte nicht alle Paketquellen lesen - die Updates sind evtl. unvollstaendig." >&2
+    exit 3
+  fi
 }
 
 case "${1:-}" in
