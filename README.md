@@ -17,7 +17,7 @@ Two setups are documented here:
 
 The [`ansible/`](ansible/) directory has a complete, tested install/maintenance playbook for Setup A (systemd + KMS/DRM), including:
 
-- `install.yml` — fresh install: base system (locale, time zone, hostname, unprivileged service user, saved Wi-Fi profiles removed), packages, the systemd units below, the hardware watchdog, and optionally OS hardening (firewall, SSH) and a read-only root filesystem for power-loss resilience
+- `install.yml` — fresh install: base system (locale, time zone, hostname, unprivileged service user, saved Wi-Fi profiles removed), packages, the systemd units below, the hardware watchdog, OS hardening (firewall, SSH) and optionally a read-only root filesystem for power-loss resilience
 - `maintain.yml` — safely applies OS updates even with a read-only root filesystem active
 - `/root/bin/camdisplay-writable.sh` / `camdisplay-update.sh` — manual maintenance scripts for when Ansible access isn't available
 
@@ -144,7 +144,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now camdisplay.service camdisplay-reboot-count-reset.timer
 ```
 
-Optional, but recommended: the maintenance scripts for a read-only root filesystem (see [Storage hardening](#storage-hardening-optional)) and the hardware watchdog (see [Hardware watchdog](#hardware-watchdog) for the drop-in). The Ansible playbook additionally sets locale, time zone and hostname, removes saved Wi-Fi profiles, and can apply the [OS hardening](#os-hardening-optional) — the latter is only automated, its sources are [`ansible/files/nftables.conf`](ansible/files/nftables.conf) and [`ansible/templates/sshd-hardening.conf.j2`](ansible/templates/sshd-hardening.conf.j2) if you want to apply it by hand.
+Optional, but recommended: the maintenance scripts for a read-only root filesystem (see [Storage hardening](#storage-hardening-optional)) and the hardware watchdog (see [Hardware watchdog](#hardware-watchdog) for the drop-in). The Ansible playbook additionally sets locale, time zone and hostname, removes saved Wi-Fi profiles, and applies the [OS hardening](#os-hardening) — the latter is only automated, its sources are [`ansible/files/nftables.conf`](ansible/files/nftables.conf) and [`ansible/templates/sshd-hardening.conf.j2`](ansible/templates/sshd-hardening.conf.j2) if you want to apply it by hand.
 
 Example files for the above are in [`systemd/`](systemd/) and [`stream.env.example`](stream.env.example). The files in `systemd/` are generated from the Ansible sources by [`tools/sync-systemd-examples.sh`](tools/sync-systemd-examples.sh) — edit `ansible/`, then re-run the script (CI fails if they drift apart).
 
@@ -182,9 +182,9 @@ sudo systemctl daemon-reexec
 systemctl show -p RuntimeWatchdogUSec   # expect 10s
 ```
 
-### OS hardening (optional)
+### OS hardening
 
-Off by default; enable with `-e camdisplay_enable_hardening=true` (Ansible, see [`ansible/README.md`](ansible/README.md)). It gives an always-on device on a shared network a much smaller attack surface:
+On by default; switch it off with `-e camdisplay_enable_hardening=false` (Ansible, see [`ansible/README.md`](ansible/README.md)). It gives an always-on device on a shared network a much smaller attack surface:
 
 - **Firewall (`nftables`)**: everything inbound is dropped except loopback, established connections, basic ICMP and **SSH**. Outbound stays open (camera stream, reachability probe). The rules are syntax-checked before they are installed.
 - **avahi (mDNS) and Bluetooth off**: services masked and the Bluetooth radio disabled via `dtoverlay=disable-bt` (one reboot). Afterwards `<name>.local` names no longer resolve.

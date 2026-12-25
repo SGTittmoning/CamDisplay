@@ -48,13 +48,11 @@ The reboot guard is camera-aware: while the camera is unreachable it first retri
 
 On by default (`tasks/watchdog.yml`): `RuntimeWatchdogSec=10` via a systemd drop-in, applied with `daemon-reexec` (no reboot). `camdisplay_watchdog_sec` accepts 2–15 seconds (the Pi's watchdog maxes out at about 15 s); nothing is set if `/dev/watchdog` is missing; disable with `-e camdisplay_enable_watchdog=false`. A warning is printed if `systemctl show` reports a different effective value. See the [top-level README](../README.md#hardware-watchdog).
 
-### OS hardening (optional)
+### OS hardening
 
-```bash
-ansible-playbook -i inventory.yml install.yml --limit <host> -e camdisplay_enable_hardening=true
-```
+On by default; switch it off with `-e camdisplay_enable_hardening=false` or in the inventory. **Before the first run, set up SSH key login** for the Ansible user (`ssh-copy-id`): without a key the play stops before it changes anything about SSH.
 
-Applies `tasks/hardening.yml`: a default-deny-inbound `nftables` firewall (SSH stays open), avahi and Bluetooth off, SSH hardening including key-only login. Details, and how it avoids locking you out, are in the [top-level README](../README.md#os-hardening-optional). The password-login part refuses to run unless the Ansible user has an `authorized_keys` entry (override the path with `camdisplay_ssh_authorized_keys_path`); keep password login with `-e camdisplay_ssh_disable_password_auth=false`.
+Applies `tasks/hardening.yml`: a default-deny-inbound `nftables` firewall (SSH stays open), avahi and Bluetooth off, SSH hardening including key-only login. Details, and how it avoids locking you out, are in the [top-level README](../README.md#os-hardening). The password-login part refuses to run unless the Ansible user has an `authorized_keys` entry (override the path with `camdisplay_ssh_authorized_keys_path`); keep password login with `-e camdisplay_ssh_disable_password_auth=false`.
 
 ### Read-only root filesystem
 
@@ -98,7 +96,7 @@ Note that `camdisplay.service` itself picks its output connector the same way, b
 
 ## Verifying the result
 
-On the device, after `install.yml`: `sudo tools/verify-install.sh` (add `--expect-hardening` / `--expect-overlay` if you enabled those). It is read-only and reports `PASS`/`FAIL`/`WARN` per check; see the [top-level README](../README.md#verifying-an-installation). To check the camera itself from a machine that can reach it, use `tools/check-camera.sh`.
+On the device, after `install.yml`: `sudo tools/verify-install.sh` (add `--expect-hardening` unless you switched the hardening off, and `--expect-overlay` if you enabled the overlay). It is read-only and reports `PASS`/`FAIL`/`WARN` per check; see the [top-level README](../README.md#verifying-an-installation). To check the camera itself from a machine that can reach it, use `tools/check-camera.sh`.
 
 ## Layout
 

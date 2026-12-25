@@ -5,9 +5,10 @@
 camdisplay_timezone: Europe/Berlin
 camdisplay_enable_overlay: false
 camdisplay_service_user: camdisplay
-# Opt-in: Firewall (nftables), avahi/Bluetooth aus, SSH-Haertung - siehe
-# tasks/hardening.yml. Erst am Testgeraet ausprobieren (Aussperr-Risiko).
-camdisplay_enable_hardening: false
+# Firewall (nftables), avahi/Bluetooth aus, SSH-Haertung - siehe
+# tasks/hardening.yml. Bricht ab, statt auszusperren (kein SSH-Key, Login als
+# root, SSH nicht auf Port 22). Abschalten: false.
+camdisplay_enable_hardening: true
 # Teil der Haertung: Passwort-Login abschalten (nur Key). Wird nur
 # umgesetzt, wenn der Ansible-User einen Key hat.
 camdisplay_ssh_disable_password_auth: true

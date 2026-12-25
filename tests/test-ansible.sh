@@ -213,7 +213,7 @@ camdisplay:
   hosts:
     h1:
       ansible_connection: local
-      camdisplay_enable_hardening: true
+      camdisplay_enable_hardening: false
       camdisplay_enable_watchdog: false
       camdisplay_watchdog_sec: 7
     h2:
@@ -227,8 +227,8 @@ cat > "$WORK/prec/pb.yml" <<'EOF'
         msg: "{{ inventory_hostname }} hardening={{ camdisplay_enable_hardening }} watchdog={{ camdisplay_enable_watchdog }} sec={{ camdisplay_watchdog_sec }} user={{ camdisplay_service_user }}"
 EOF
 ansible-playbook -i "$WORK/prec/inv.yml" "$WORK/prec/pb.yml" > "$WORK/prec/out.log" 2>&1
-check "Host-Variable aus dem Inventar gewinnt (Haertung an, Watchdog aus, 7 s)" "ja" "$(grep -q 'h1 hardening=True watchdog=False sec=7 user=camdisplay' "$WORK/prec/out.log" && echo ja || echo nein)"
-check "Host ohne Eintrag bekommt die Standardwerte" "ja" "$(grep -q 'h2 hardening=False watchdog=True sec=10 user=camdisplay' "$WORK/prec/out.log" && echo ja || echo nein)"
+check "Host-Variable aus dem Inventar gewinnt (Haertung aus, Watchdog aus, 7 s)" "ja" "$(grep -q 'h1 hardening=False watchdog=False sec=7 user=camdisplay' "$WORK/prec/out.log" && echo ja || echo nein)"
+check "Host ohne Eintrag bekommt die Standardwerte" "ja" "$(grep -q 'h2 hardening=True watchdog=True sec=10 user=camdisplay' "$WORK/prec/out.log" && echo ja || echo nein)"
 check "install.yml setzt keine camdisplay_*-Werte als Play-vars (wuerden das Inventar uebersteuern)" "0" "$(grep -cE '^    camdisplay_[a-z_]+:' "$A/install.yml")"
 
 echo

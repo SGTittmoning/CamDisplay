@@ -1,5 +1,5 @@
 ---
-# OS-Haertung (Opt-in): install.yml ... -e camdisplay_enable_hardening=true
+# OS-Haertung (Standard: an). Abschalten: install.yml ... -e camdisplay_enable_hardening=false
 #
 # Was passiert:
 #  - Firewall (nftables): eingehend alles verboten ausser Loopback, bereits

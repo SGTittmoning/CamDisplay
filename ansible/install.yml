@@ -8,8 +8,9 @@
 #   ansible-playbook -i inventory.yml install.yml --limit <host>
 #
 # Optionen (per -e):
-#   camdisplay_enable_hardening=true Firewall, avahi/Bluetooth aus, SSH-Haertung
-#                                    (Opt-in, siehe tasks/hardening.yml)
+#   camdisplay_enable_hardening=false Firewall, avahi/Bluetooth aus und
+#                                    SSH-Haertung NICHT einrichten
+#                                    (Standard: an, siehe tasks/hardening.yml)
 #   camdisplay_enable_watchdog=false Hardware-Watchdog NICHT einrichten
 #                                    (Standard: an, siehe tasks/watchdog.yml)
 #   camdisplay_enable_overlay=true   Read-only Root-FS (Overlay) + read-only
