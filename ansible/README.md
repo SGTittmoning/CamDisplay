@@ -78,6 +78,8 @@ ansible-playbook -i inventory.yml maintain.yml --limit <host>
 
 Applies OS updates. Safe with a read-only root filesystem active — drives the same overlay/bootro-aware sequence as `camdisplay-update.sh` (temporarily lift read-only, `apt full-upgrade`, restore, reboot) rather than a plain `apt upgrade`, which would silently do nothing useful under an active overlay. If a step fails, the script re-arms the read-only protection (boot partition immediately, overlay from the next boot) and ends the update cycle, so the play fails with a loud message. The overlay only takes effect after a reboot, which the play does not trigger on failure: until someone reboots the host, its root filesystem stays writable. Reboot it, then re-run `maintain.yml` to start over.
 
+At the end the play checks the result and fails if the root filesystem is not really an overlay (mount type, not just the kernel command line), if a previously read-only boot partition is writable, or if `apt-get update` could not read all package sources (the readable ones are still applied; `camdisplay-update.sh apply` then exits with 3).
+
 ## Verifying the display headlessly (screenshot)
 
 Since there's no X server, ordinary screenshot tools don't work — but `ffmpeg`'s `kmsgrab` input reads the composited framebuffer directly from the kernel, so you can grab exactly what's on screen over SSH. `install.yml` deploys [`camdisplay-screenshot.sh`](files/camdisplay-screenshot.sh) to `/root/bin/` for this:
