@@ -162,6 +162,7 @@ if [ -r "$unit" ]; then
   grep -qx "User=$SERVICE_USER" "$unit" && res PASS "Unit laeuft als $SERVICE_USER" || res FAIL "Unit laeuft als $SERVICE_USER" "$(grep '^User=' "$unit" | head -n 1)"
   grep -qx 'ExecStart=/usr/local/bin/camdisplay-run' "$unit" && res PASS "Unit startet den Wrapper" || res FAIL "Unit startet den Wrapper" "$(grep '^ExecStart=' "$unit" | head -n 1 | cut -c1-70)"
   grep -qx 'Environment=SDL_VIDEODRIVER=kmsdrm' "$unit" && res PASS "SDL_VIDEODRIVER=kmsdrm" || res FAIL "SDL_VIDEODRIVER=kmsdrm" "fehlt in der Unit"
+  if grep -qx 'NoNewPrivileges=yes' "$unit" && grep -qx 'ProtectSystem=strict' "$unit"; then res PASS "Unit mit Sandbox"; else res FAIL "Unit mit Sandbox" "NoNewPrivileges/ProtectSystem fehlen (alte Unit? install.yml erneut ausfuehren)"; fi
   grep -qx 'Restart=always' "$unit" && res PASS "Restart=always (ffplay endet auch bei Fehlern mit 0)" || res FAIL "Restart=always" "fehlt"
 fi
 

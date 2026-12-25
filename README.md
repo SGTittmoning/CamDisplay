@@ -70,6 +70,28 @@ ExecStart=/usr/local/bin/camdisplay-run
 Restart=always
 RestartSec=10
 
+# Sandbox: limits what a compromised ffplay (e.g. a decoder bug triggered by a
+# manipulated stream) can do. It needs only the network, /dev/dri and its own
+# files. Left out on purpose: PrivateDevices and ProtectClock (both restrict
+# device access and would hide /dev/dri), MemoryDenyWriteExecute (graphics
+# drivers may generate code at runtime).
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
 [Install]
 WantedBy=multi-user.target
 ```
@@ -156,6 +178,12 @@ The camera URL usually contains credentials, and `ffplay` needs it as a command-
 - **Not avoidable with `ffplay`:** the URL stays visible in the process command line (`ps`, `/proc/<pid>/cmdline`, and the process list in `systemctl status`) to every local user. Mind this when pasting `systemctl status` output somewhere. A local relay (e.g. MediaMTX or go2rtc on `127.0.0.1`, doing the camera login itself) would remove it, at the price of another component.
 - **Recommended:** create a **read-only viewer account** on the camera for this display, so a leaked URL only allows watching the stream.
 - Mounting `/proc` with `hidepid=2` hides other users' processes, but can interfere with other system services; it is not set up here and not tested with this setup.
+
+### Service sandbox
+
+`camdisplay.service` runs `ffplay` in a systemd sandbox, on top of the unprivileged user: the file system is read-only for it, home directories are hidden, it has no capabilities, cannot gain privileges and may only open network, Unix and netlink sockets. `/dev/dri` stays accessible through the `video`/`render` groups. Check it on the device with `systemd-analyze security camdisplay.service`.
+
+If the display stays black after an update of the unit, look at `journalctl -u camdisplay.service`. To rule the sandbox out, switch single options off with `sudo systemctl edit camdisplay.service` (e.g. `[Service]` and `ProtectSystem=no`) and restart the service.
 
 ### Storage hardening (optional)
 
