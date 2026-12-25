@@ -19,6 +19,6 @@ camdisplay:
       # camdisplay_service_user: camdisplay      # unprivileged user that runs ffplay
       # camdisplay_enable_watchdog: true         # hardware watchdog (systemd)
       # camdisplay_watchdog_sec: 10              # 2-15 seconds
-      # camdisplay_enable_hardening: false       # firewall, avahi/Bluetooth off, SSH hardening
+      # camdisplay_enable_hardening: true        # firewall, avahi/Bluetooth off, SSH hardening
       # camdisplay_ssh_disable_password_auth: true   # part of hardening; needs a key for ansible_user
       # camdisplay_enable_overlay: false         # read-only root filesystem (see README)
