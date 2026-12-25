@@ -264,6 +264,20 @@ new_env; OVERLAY=1 BOOTRO=0 maint update apply
 check "update apply ohne laufenden Zyklus: Ablehnung OHNE Wiederherstellungs-Aktion" "nonzero/-/nein" \
   "$([ "$M_RC" -ne 0 ] && echo nonzero || echo zero)/$(grep -o 'raspi-config enable_[a-z]*' "$STUB_LOG" | paste -sd, | sed 's/^$/-/')/$(grep -q 'abgebrochen' "$WORK/out.txt" && echo ja || echo nein)"
 
+echo "== Sandbox von camdisplay.service =="
+UNIT="$ROOT/systemd/camdisplay.service"
+missing=""
+for o in NoNewPrivileges=yes CapabilityBoundingSet= ProtectSystem=strict ProtectHome=yes PrivateTmp=yes RestrictSUIDSGID=yes; do
+  grep -qx -- "$o" "$UNIT" || missing="$missing $o"
+done
+check "Unit enthaelt die Sandbox-Optionen" "" "$missing"
+# Beide schraenken den Geraetezugriff ein: ffplay kaeme nicht mehr an /dev/dri
+check "Unit sperrt /dev/dri nicht (kein PrivateDevices, ProtectClock, DevicePolicy, DeviceAllow)" "0" \
+  "$(grep -cE '^(PrivateDevices|ProtectClock|DevicePolicy|DeviceAllow)=' "$UNIT")"
+if command -v systemd-analyze >/dev/null 2>&1; then
+  check "systemd kennt alle Optionen der Unit" "0" "$(systemd-analyze verify "$UNIT" 2>&1 | grep -ciE 'unknown (key|lvalue)|failed to parse')"
+fi
+
 echo "== Start-Wrapper camdisplay-run =="
 cat > "$WORK/fake_ffplay" <<'EOF'
 #!/bin/bash

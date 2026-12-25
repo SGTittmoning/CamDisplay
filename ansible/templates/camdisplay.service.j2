@@ -18,5 +18,27 @@ ExecStart=/usr/local/bin/camdisplay-run
 Restart=always
 RestartSec=10
 
+# Sandbox: limits what a compromised ffplay (e.g. a decoder bug triggered by a
+# manipulated stream) can do. It needs only the network, /dev/dri and its own
+# files. Left out on purpose: PrivateDevices and ProtectClock (both restrict
+# device access and would hide /dev/dri), MemoryDenyWriteExecute (graphics
+# drivers may generate code at runtime).
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
 [Install]
 WantedBy=multi-user.target
